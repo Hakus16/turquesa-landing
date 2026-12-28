@@ -46,6 +46,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExit, onProductsChange
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string>('');
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -95,6 +96,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExit, onProductsChange
   };
 
   const handleSaveProduct = async (productData: Omit<Product, 'id'>, imageFile?: File) => {
+    setActionError('');
     if (productToEdit) {
       await productService.update(productToEdit.id, productData, imageFile);
     } else {
@@ -105,16 +107,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExit, onProductsChange
   };
 
   const handleDelete = async (id: string) => {
-    await productService.delete(id);
-    setDeleteConfirmId(null);
-    await loadProducts();
-    onProductsChanged?.();
+    setActionError('');
+    try {
+      await productService.delete(id);
+      setDeleteConfirmId(null);
+      await loadProducts();
+      onProductsChanged?.();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'No se pudo eliminar el producto.';
+      setActionError(message);
+      setDeleteConfirmId(null);
+    }
   };
 
   const handleToggleStock = async (product: Product) => {
-    await productService.update(product.id, { inStock: !product.inStock });
-    await loadProducts();
-    onProductsChanged?.();
+    setActionError('');
+    try {
+      await productService.update(product.id, { inStock: !product.inStock });
+      await loadProducts();
+      onProductsChanged?.();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'No se pudo actualizar el estado del producto.';
+      setActionError(message);
+    }
   };
 
   const handleResetCatalog = () => {
@@ -281,6 +296,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExit, onProductsChange
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {actionError && (
+          <div className="flex items-start justify-between gap-3 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm rounded-2xl">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-red-600" />
+              <span>{actionError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActionError('')}
+              className="text-xs font-semibold underline flex-shrink-0 hover:text-red-900"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
         
         {/* Banner with controls & stats */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-[#F4EFE6] p-4 sm:p-5 rounded-2xl border border-[#E4D9C9]">

@@ -57,9 +57,23 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     setErrorMsg('');
   }, [productToEdit, isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!file.type.startsWith('image/')) {
+        setErrorMsg('Solo se permiten archivos de imagen (JPG, PNG o WebP).');
+        e.target.value = '';
+        return;
+      }
+      setErrorMsg('');
       setImageFile(file);
       const objectUrl = URL.createObjectURL(file);
       setImagePreview(objectUrl);
